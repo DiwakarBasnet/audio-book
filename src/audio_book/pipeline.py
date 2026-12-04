@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import wave
 
-from .text import chunk_text, extract
+from .text import chunk_paragraphs, extract
 from .tts import SpeechEngine, digest
 
 
@@ -39,10 +39,11 @@ def prepare(source: Path, directory: Path, max_chars: int) -> dict:
         if (directory / 'manifest.json').exists():
             raise ValueError('Output already contains a job. Use a new directory or render the existing job.')
         text = extract(source)
-        chunks = chunk_text(text, max_chars)
+        chunks, paragraph_ends = chunk_paragraphs(text, max_chars)
         manifest = {'schema': 1, 'source': source.name, 'source_sha256': digest(source),
                     'text_sha256': hashlib.sha256(text.encode()).hexdigest(),
-                    'chunks': chunks, 'engine': None, 'completed': {}}
+                    'chunks': chunks, 'paragraph_ends': paragraph_ends,
+                    'paragraph_pause_seconds': 0.3, 'engine': None, 'completed': {}}
         (directory / 'text.txt').write_text(text, encoding='utf-8')
         write_json(directory / 'manifest.json', manifest)
         return manifest
@@ -61,17 +62,23 @@ def validate_wav(path: Path) -> tuple[int, int, int]:
         return stream.getnchannels(), stream.getsampwidth(), stream.getframerate()
 
 
-def join_wavs(paths: list[Path], target: Path) -> None:
+def join_wavs(paths: list[Path], target: Path, *, paragraph_ends: set[int] | None = None,
+              paragraph_pause_seconds: float = 0.3) -> None:
     temporary = target.with_suffix('.wav.tmp')
     audio_format = validate_wav(paths[0])
     with wave.open(str(temporary), 'wb') as output:
         output.setparams((*audio_format, 0, 'NONE', 'not compressed'))
-        for path in paths:
+        paragraph_ends = paragraph_ends or set()
+        for index, path in enumerate(paths):
             if validate_wav(path) != audio_format:
                 raise ValueError('TTS returned inconsistent audio formats.')
             with wave.open(str(path), 'rb') as source:
                 while block := source.readframes(65536):
                     output.writeframesraw(block)
+            if index in paragraph_ends and index < len(paths) - 1:
+                frames = round(audio_format[2] * paragraph_pause_seconds)
+                silence = b'\0' * (audio_format[0] * audio_format[1] * frames)
+                output.writeframesraw(silence)
     temporary.replace(target)
 
 
@@ -116,7 +123,10 @@ def render(directory: Path, engine: SpeechEngine, limit: int | None = None, mp3:
             print(f'Chunk {index + 1}/{len(chunks)} {action}', flush=True)
         stem = 'sample' if limit is not None else 'audiobook'
         target = directory / f'{stem}.wav'
-        join_wavs(paths, target)
+        paragraph_ends = set(manifest.get('paragraph_ends', []))
+        completed_paragraph_ends = {index for index in paragraph_ends if index < len(chunks) - 1}
+        join_wavs(paths, target, paragraph_ends=completed_paragraph_ends,
+                  paragraph_pause_seconds=manifest.get('paragraph_pause_seconds', 0.3))
         if mp3:
             ffmpeg = shutil.which('ffmpeg')
             if ffmpeg is None:

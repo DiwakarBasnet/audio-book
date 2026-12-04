@@ -71,3 +71,5 @@ See [MODAL.md](MODAL.md) for deployment, comparison, and the precise resume guar
 ## Kokoro voice selection per request
 
 The deployment bundles `am_onyx` and `af_heart`. One `KokoroEngine` loads the model and available voice tensors once. `for_voice` returns a request-specific view sharing the model and language pipeline, with the selected tensor and identity; it does not mutate the default narrator. The HTTP contract accepts optional `voice` in synthesis JSON and `/info` query parameters. The remote client uses the same voice in both requests. Local checkpoints and server cache keys therefore distinguish identical text spoken by different voices. Single-voice endpoints reject unsupported voice selection instead of ignoring it.
+
+Paragraphs are tracked during chunking. The WAV assembler inserts 0.3 seconds of digital silence between paragraphs, independently of the TTS model. Long paragraphs split into multiple chunks do not gain paragraph pauses at internal chunk boundaries.

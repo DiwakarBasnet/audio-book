@@ -74,3 +74,15 @@ def chunk_text(text: str, max_chars: int = 800) -> list[str]:
             chunks.append(rest[:end].strip())
             rest = rest[end:].strip()
     return chunks
+
+
+def chunk_paragraphs(text: str, max_chars: int = 800) -> tuple[list[str], list[int]]:
+    """Return bounded chunks and indices after which a paragraph pause is needed."""
+    chunks: list[str] = []
+    paragraph_ends: list[int] = []
+    for paragraph in text.split("\n\n"):
+        paragraph_chunks = chunk_text(paragraph, max_chars)
+        chunks.extend(paragraph_chunks)
+        if paragraph_chunks:
+            paragraph_ends.append(len(chunks) - 1)
+    return chunks, paragraph_ends

@@ -196,3 +196,5 @@ uv run --extra modal modal deploy deployment/modal_app.py
 Use the Kokoro URL printed by that deployment and retry the same render command. This deploys Kokoro with no GPU request; Chatterbox retains its L4 requirement. The CPU setting participates in the model identity, so use a new job if the old one already has an engine identity. CPU narration may be slower. The image still contains Torch's GPU-capable libraries, but the Kokoro function requests CPU resources only.
 
 If CPU starts and GPU does not, investigate GPU allocation/limits. If CPU also stays queued without containers, investigate workspace-wide limits, billing, and deployment state. Do not increase client timeouts indefinitely to mask the absence of workers. Restore `KOKORO_DEVICE = 'cuda'` and redeploy when GPU scheduling is resolved.
+
+Paragraph boundaries are preserved in the job manifest. When WAV chunks are assembled, the renderer inserts a brief 0.3-second silence after each paragraph, including paragraphs split across TTS chunks. The pause is in the final audio, so it works with Kokoro, Chatterbox, and Piper.

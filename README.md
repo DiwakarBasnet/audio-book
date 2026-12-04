@@ -7,7 +7,7 @@ Convert novels and biographies from MOBI, EPUB, PDF, or TXT into audiobooks, wit
 ## How it works
 
 1. `prepare` extracts the book's text and splits it into chunks. The job directory contains `text.txt` for review and `manifest.json` for narration and progress.
-2. `render` sends each chunk to the selected model and saves its audio. It produces a sample or combines the chunks into a full WAV, with optional MP3 output.
+2. `render` sends each chunk to the selected model and saves its audio. It adds a brief 0.3-second silence between paragraphs when assembling the WAV, then optionally exports MP3.
 3. Rerunning the same render command resumes the job. Completed chunks are checked and reused; Modal also caches generated audio by text and voice.
 
 Use a separate job directory for each model or cloned voice. Scanned PDFs need OCR first; DRM-protected books are unsupported.

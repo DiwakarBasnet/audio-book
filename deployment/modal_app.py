@@ -13,12 +13,12 @@ app = modal.App('audiobook-tts')
 kokoro_cache = modal.Volume.from_name('audiobook-kokoro-audio', create_if_missing=True)
 chatterbox_cache = modal.Volume.from_name('audiobook-chatterbox-audio', create_if_missing=True)
 
-# Change these constants, then redeploy, to change the narrator/settings.
+# Kokoro settings
 KOKORO_VOICE = 'am_onyx'
 KOKORO_VOICES = tuple(dict.fromkeys((KOKORO_VOICE, 'af_heart')))
 KOKORO_SPEED = 1.0
-# Set to 'cpu' to deploy Kokoro without requesting a GPU. Redeploy after changing.
 KOKORO_DEVICE = 'cuda'
+# Chatterbox settings
 CHATTERBOX_EXAGGERATION = 0.5
 CHATTERBOX_CFG_WEIGHT = 0.5
 CHATTERBOX_SEED = 42
